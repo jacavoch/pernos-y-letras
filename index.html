@@ -479,7 +479,11 @@ function openExtraTray(){
   G.active.push(nextWord()); sfx.word();
   const moves=drainHolding(); render(); moves.forEach(m=>fly(m)); setTimeout(settle,moves.length?420:0); return true;
 }
+let powersSig="";
 function renderPowers(){
+  const show=G&&!G.over&&G.active.length<3&&G.queue.length>0;
+  const sig=["caja","martillo","escoba","iman"].map(inv).join()+"|"+(G&&G.picking)+"|"+!!show;
+  if(sig===powersSig) return; powersSig=sig;
   const P=$("powers"); P.innerHTML="";
   for(const name of ["caja","martillo","escoba","iman"]){
     const b=document.createElement("button"); b.id="pw-"+name; b.setAttribute("aria-label",POWER_INFO[name].name);
@@ -488,7 +492,7 @@ function renderPowers(){
     b.innerHTML=POWER_INFO[name].icon+(n>0?`<span class="qty">${n}</span>`:`<span class="qty buy">${PRICES[name]}</span>`);
     b.addEventListener("click",()=>tapPower(name)); P.appendChild(b);
   }
-  const X=$("extraTray"); const show=G&&!G.over&&G.active.length<3&&G.queue.length>0;
+  const X=$("extraTray");
   X.classList.toggle("on",!!show);
   X.innerHTML=show?`<button onclick="openExtraTray()">${LOCK} Bandeja extra · ${EXTRA_TRAY_PRICE}</button>`:"";
 }

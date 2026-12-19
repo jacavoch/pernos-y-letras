@@ -235,6 +235,12 @@ test("los huecos libres cuentan la caja extra", async () => {
   assert.equal(await ev(p, "coins()"), 300 + 55 + 50);
 });
 
+// ---------- revisión final ----------
+test("los botones de potenciador no se rehacen si nada cambia", async () => {
+  const p = await abrir(); await jugar(p);
+  assert.equal(await ev(p, "(()=>{ const a=$('pw-caja'), x=$('extraTray').firstChild; render(); return a===$('pw-caja') && x===$('extraTray').firstChild; })()"), true);
+});
+
 // ---------- ejecutor ----------
 (async () => {
   browser = await chromium.launch();
