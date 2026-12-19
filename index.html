@@ -94,6 +94,9 @@
   #powers .qty.buy{background:#47c47e;box-shadow:0 2px 0 #23794a}
   #powers .qty.buy::before{content:"+";margin-right:2px}
   .buyicon svg{width:90px;height:90px}
+  .reward{display:flex;align-items:center;justify-content:center;gap:8px;font-size:22px;font-weight:900;color:#c7820b;margin:-6px 0 16px}
+  .reward svg{width:30px;height:30px}
+  .coinfly{position:fixed;z-index:90;width:24px;height:24px;pointer-events:none;transition:transform .6s cubic-bezier(.5,0,.3,1),opacity .6s}
   /* ---------- pie ---------- */
   footer{display:flex;justify-content:space-between;align-items:center;gap:10px}
   button{font:inherit;font-weight:900;border:0;border-radius:16px;padding:12px 16px;color:#fff;background:#2f7585;
@@ -255,6 +258,7 @@ function renderLives(){ const s=lives(); $("livesN").textContent=s.n; $("livesT"
 setInterval(()=>{ renderLives(); if(G && G.waiting) showWait(); },1000);
 
 // ================= monedas e inventario =================
+const NUT_SVG = '<svg viewBox="0 0 24 24"><path d="M12 2 20.7 7v10L12 22 3.3 17V7z" fill="#ffc531" stroke="#c7820b" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="12" r="4" fill="#c7820b"/><circle cx="12" cy="12" r="2.4" fill="#ffe58a"/></svg>';
 const START_COINS = 300;
 const PRICES = {caja:150, martillo:250, escoba:250, iman:300};
 const EXTRA_TRAY_PRICE = 200;
@@ -563,8 +567,19 @@ function confetti(){
 function win(){
   G.over=true; sfx.win(); confetti();
   localStorage.setItem("pyl_level",G.n+1);
+  const reward=levelReward(G.n,Math.max(0,G.reserveCap-G.reserve.length));
+  addCoins(reward);
   modal(`<div class="ribbon">¡Nivel ${G.n} superado!</div><div class="stars">&#9733;&#9733;&#9733;</div>
-    <p>Armaste ${G.words.length} palabras.</p><div class="row"><button class="primary" onclick="startLevel()">Siguiente nivel</button></div>`);
+    <p>Armaste ${G.words.length} palabras.</p><div class="reward">${NUT_SVG}<span>+${reward} monedas</span></div>
+    <div class="row"><button class="primary" onclick="startLevel()">Siguiente nivel</button></div>`);
+  coinRain();
+}
+function coinRain(){
+  const to=elCenter($("coinsN").parentNode);
+  for(let i=0;i<8;i++){ const d=document.createElement("div"); d.className="coinfly"; d.innerHTML=NUT_SVG;
+    d.style.left=(innerWidth/2-12+(Math.random()-.5)*120)+"px"; d.style.top=(innerHeight*.55)+"px"; document.body.appendChild(d);
+    setTimeout(()=>{ const r=d.getBoundingClientRect(); d.style.transform=`translate(${to.x-r.left-12}px,${to.y-r.top-12}px) scale(.6)`; d.style.opacity=".2"; },60+i*70);
+    setTimeout(()=>{ d.remove(); },900+i*70); }
 }
 function lose(){
   sfx.lose(); loseLife(); renderLives();

@@ -222,6 +222,19 @@ test("la bandeja extra se cierra al empezar otro nivel", async () => {
   assert.equal(await ev(p, "G.active.length"), 2);
 });
 
+// ---------- Task 5: premio al ganar ----------
+test("ganar el nivel 1 con la reserva vacía da 105 monedas", async () => {
+  const p = await abrir(); await jugar(p);
+  await ev(p, "G.active=[null,null]; G.queue=[]; G.reserve=[]; win()");
+  assert.equal(await ev(p, "coins()"), 405);
+  assert.match(await p.textContent("#card"), /\+105 monedas/);
+});
+test("los huecos libres cuentan la caja extra", async () => {
+  const p = await abrir(); await jugar(p);
+  await ev(p, "G.reserveCap=6; G.reserve=['K']; G.active=[null,null]; G.queue=[]; win()");
+  assert.equal(await ev(p, "coins()"), 300 + 55 + 50);
+});
+
 // ---------- ejecutor ----------
 (async () => {
   browser = await chromium.launch();
