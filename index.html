@@ -36,6 +36,8 @@
   .lives{display:flex;align-items:center;gap:4px;background:rgba(0,0,0,.25);border-radius:999px;padding:5px 9px;font-size:15px}
   .lives .h{color:#ff7b7b;font-size:18px;filter:drop-shadow(0 1px 0 #7a1a1a)}
   .lives small{color:#ffe2a8;font-size:12px}
+  .coins{display:flex;align-items:center;gap:4px;background:rgba(0,0,0,.25);border-radius:999px;padding:5px 9px 5px 6px;font-size:15px}
+  .coins svg{width:20px;height:20px;flex:none}
 
   /* ---------- palabras ---------- */
   #words{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -111,7 +113,7 @@
     text-shadow:2px 2px 0 #8e2e19,-2px 2px 0 #8e2e19,2px -2px 0 #8e2e19,-2px -2px 0 #8e2e19,0 5px 0 #8e2e19,0 9px 14px rgba(0,0,0,.4);letter-spacing:1px}
   .title span{color:#ffc531}
   .homeinfo{display:flex;gap:10px}
-  .homeinfo .lives,.homeinfo .chip{font-size:17px;padding:8px 14px}
+  .homeinfo .lives,.homeinfo .chip,.homeinfo .coins{font-size:17px;padding:8px 14px}
   .chip{background:rgba(0,0,0,.25);border-radius:999px;font-weight:900}
   #playBtn{font-size:26px;padding:18px 54px;border-radius:22px;animation:pulse 1.6s ease-in-out infinite}
   @keyframes pulse{50%{transform:scale(1.06)}}
@@ -126,6 +128,7 @@
       <path d="M10 16h12M16 10v12" stroke="#4a565c" stroke-width="3" stroke-linecap="round"/></svg></div>
     <div class="prog"><i id="progBar"></i><b id="progTxt">0/0</b></div>
     <div class="lives"><span class="h">&#10084;</span><span id="livesN">5</span><small id="livesT"></small></div>
+    <div class="coins"><svg viewBox="0 0 24 24"><path d="M12 2 20.7 7v10L12 22 3.3 17V7z" fill="#ffc531" stroke="#c7820b" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="12" r="4" fill="#c7820b"/><circle cx="12" cy="12" r="2.4" fill="#ffe58a"/></svg><span id="coinsN">0</span></div>
     <div class="lvlbox"><div class="l" id="lvl">Nivel 1</div><div class="d" id="diff">Fácil</div></div>
   </header>
   <div id="words"></div>
@@ -155,7 +158,7 @@
     <path d="M70,96 Q130,170 190,104" fill="none" stroke="#f3c178" stroke-width="4" stroke-dasharray="7 5" stroke-linecap="round"/>
   </svg></div>
   <div class="title">PERNOS<br><span>y LETRAS</span></div>
-  <div class="homeinfo"><div class="chip" id="homeLvl">Nivel 1</div><div class="lives"><span class="h">&#10084;</span><span id="homeLives">5</span><small id="homeT"></small></div></div>
+  <div class="homeinfo"><div class="chip" id="homeLvl">Nivel 1</div><div class="lives"><span class="h">&#10084;</span><span id="homeLives">5</span><small id="homeT"></small></div><div class="coins"><svg viewBox="0 0 24 24"><path d="M12 2 20.7 7v10L12 22 3.3 17V7z" fill="#ffc531" stroke="#c7820b" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="12" r="4" fill="#c7820b"/><circle cx="12" cy="12" r="2.4" fill="#ffe58a"/></svg><span id="homeCoins">0</span></div></div>
   <button id="playBtn" class="primary">Jugar</button>
 </div>
 <div id="toast"></div>
@@ -227,6 +230,21 @@ function nextLifeIn(){ const s=lives(); return s.n>=MAX_LIVES?0:REGEN_MS-(Date.n
 function fmt(ms){ const s=Math.max(0,Math.ceil(ms/1000)); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
 function renderLives(){ const s=lives(); $("livesN").textContent=s.n; $("livesT").textContent = s.n<MAX_LIVES? fmt(nextLifeIn()) : ""; }
 setInterval(()=>{ renderLives(); if(G && G.waiting) showWait(); },1000);
+
+// ================= monedas e inventario =================
+const START_COINS = 300;
+const PRICES = {caja:150, martillo:250, escoba:250, iman:300};
+const EXTRA_TRAY_PRICE = 200;
+function coins(){ const v=localStorage.getItem("pyl_coins"); return v===null? START_COINS : +v; }
+function setCoins(n){ localStorage.setItem("pyl_coins",String(n)); renderCoins(); }
+function addCoins(n){ setCoins(coins()+n); }
+function spendCoins(n){ if(coins()<n) return false; setCoins(coins()-n); return true; }
+function loadInv(){ let s; try{ s=JSON.parse(localStorage.getItem("pyl_inv")); }catch(e){} return s||{caja:1,martillo:1,escoba:1,iman:1}; }
+function inv(name){ return loadInv()[name]||0; }
+function addInv(name,n){ const s=loadInv(); s[name]=(s[name]||0)+n; localStorage.setItem("pyl_inv",JSON.stringify(s)); }
+function useInv(name){ if(inv(name)<=0) return false; addInv(name,-1); return true; }
+function levelReward(n,freeSlots){ return Math.min(150,50+5*n)+10*freeSlots; }
+function renderCoins(){ const c=coins(); for(const id of ["coinsN","homeCoins"]){ const e=$(id); if(e) e.textContent=c; } }
 
 // ================= figuras =================
 const SHAPE_NAMES=["bar","circle","triangle","diamond","arrow","crescent","heart","bar","triangle","arrow"];
@@ -524,6 +542,7 @@ setInterval(()=>{ const s=lives(); $("homeLives").textContent=s.n; $("homeT").te
 $("playBtn").addEventListener("click",()=>{ sfx.tap(); $("home").classList.add("hide"); startLevel(); });
 renderSoundBtn();
 renderLives();
+renderCoins();
 showHome();
 </script>
 </body>
