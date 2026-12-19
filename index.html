@@ -30,12 +30,23 @@
   .prog i{position:absolute;inset:0;width:0;background:linear-gradient(180deg,#ffe58a,#ffbf2e);border-radius:999px;transition:width .5s cubic-bezier(.3,1.4,.5,1)}
   .prog b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;
     text-shadow:0 2px 0 rgba(0,0,0,.45)}
-  .lvlbox{text-align:right;line-height:1;padding:0 4px}
+  .lvlbox{text-align:right;line-height:1;padding:0 4px;white-space:nowrap}
+  @media (max-width:420px){
+    header{gap:5px;padding:6px 8px}
+    header .badge{display:none}
+    header .lives,header .coins{padding:4px 7px;font-size:14px;gap:3px}
+    header .coins svg{width:16px;height:16px}
+    header .lives .h{font-size:15px}
+    .lvlbox .l{font-size:16px}
+    .prog{min-width:64px}
+  }
   .lvlbox .l{font-size:20px;text-shadow:0 2px 0 rgba(0,0,0,.35)}
   .lvlbox .d{font-size:12px;color:#ffe2a8;margin-top:3px}
   .lives{display:flex;align-items:center;gap:4px;background:rgba(0,0,0,.25);border-radius:999px;padding:5px 9px;font-size:15px}
   .lives .h{color:#ff7b7b;font-size:18px;filter:drop-shadow(0 1px 0 #7a1a1a)}
   .lives small{color:#ffe2a8;font-size:12px}
+  .coins{display:flex;align-items:center;gap:4px;background:rgba(0,0,0,.25);border-radius:999px;padding:5px 9px 5px 6px;font-size:15px}
+  .coins svg{width:20px;height:20px;flex:none}
 
   /* ---------- palabras ---------- */
   #words{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -60,6 +71,10 @@
   .hole.full{background:radial-gradient(circle at 40% 35%,#ffffff,#e9e2d4);color:var(--c);box-shadow:0 3px 0 #b6a98f;animation:pop .3s}
   .hole.full.wait{background:radial-gradient(circle at 50% 40%,#0b1c22 50%,#26505b 75%,#3c7080);color:transparent;box-shadow:none;animation:none}
   #reserve.warn .hole:not(.full){box-shadow:0 0 0 3px rgba(255,93,93,.6)}
+  #shelf{display:none;justify-content:center;align-items:center;gap:6px;background:rgba(80,50,20,.55);border-radius:12px;padding:4px 10px;margin:-4px auto 0}
+  #shelf.on{display:flex}
+  #shelf::before{content:"Estante";font-size:12px;color:#ffe2a8;margin-right:4px}
+  #shelf .hole{width:30px;height:30px;font-size:17px}
 
   /* ---------- tablero ---------- */
   #boardWrap{flex:1;min-height:0;position:relative;border-radius:22px;overflow:hidden;
@@ -72,6 +87,25 @@
   .shake{animation:shake .3s}
   @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 
+  #words .tray:nth-child(3){grid-column:1 / span 2}
+  #extraTray{display:none;justify-content:center}
+  #extraTray.on{display:flex}
+  #extraTray button{background:rgba(251,244,230,.18);border:2px dashed rgba(255,255,255,.55);box-shadow:none;padding:7px 14px;font-size:14px;display:flex;align-items:center;gap:6px}
+  #extraTray svg{width:18px;height:18px}
+  /* ---------- potenciadores ---------- */
+  #powers{display:flex;justify-content:space-around;gap:8px}
+  #powers button{position:relative;width:58px;height:58px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 40% 30%,#6fc3e6,#2f7fb0);box-shadow:0 4px 0 #1b4f72,inset 0 0 0 3px #ffd15c}
+  #powers button svg{width:34px;height:34px}
+  #powers button.armed{box-shadow:0 4px 0 #1b4f72,inset 0 0 0 3px #fff,0 0 0 4px #ffb830}
+  #powers .qty{position:absolute;top:-6px;right:-8px;min-width:24px;height:24px;border-radius:12px;padding:0 6px;background:#e9473a;color:#fff;
+    font-size:13px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 0 #8e2e19}
+  #powers .qty.buy{background:#47c47e;box-shadow:0 2px 0 #23794a}
+  #powers .qty.buy::before{content:"+";margin-right:2px}
+  .buyicon svg{width:90px;height:90px}
+  .reward{display:flex;align-items:center;justify-content:center;gap:8px;font-size:22px;font-weight:900;color:#c7820b;margin:-6px 0 16px}
+  .reward svg{width:30px;height:30px}
+  .coinfly{position:fixed;z-index:90;width:24px;height:24px;pointer-events:none;transition:transform .6s cubic-bezier(.5,0,.3,1),opacity .6s}
   /* ---------- pie ---------- */
   footer{display:flex;justify-content:space-between;align-items:center;gap:10px}
   button{font:inherit;font-weight:900;border:0;border-radius:16px;padding:12px 16px;color:#fff;background:#2f7585;
@@ -111,7 +145,7 @@
     text-shadow:2px 2px 0 #8e2e19,-2px 2px 0 #8e2e19,2px -2px 0 #8e2e19,-2px -2px 0 #8e2e19,0 5px 0 #8e2e19,0 9px 14px rgba(0,0,0,.4);letter-spacing:1px}
   .title span{color:#ffc531}
   .homeinfo{display:flex;gap:10px}
-  .homeinfo .lives,.homeinfo .chip{font-size:17px;padding:8px 14px}
+  .homeinfo .lives,.homeinfo .chip,.homeinfo .coins{font-size:17px;padding:8px 14px}
   .chip{background:rgba(0,0,0,.25);border-radius:999px;font-weight:900}
   #playBtn{font-size:26px;padding:18px 54px;border-radius:22px;animation:pulse 1.6s ease-in-out infinite}
   @keyframes pulse{50%{transform:scale(1.06)}}
@@ -126,11 +160,15 @@
       <path d="M10 16h12M16 10v12" stroke="#4a565c" stroke-width="3" stroke-linecap="round"/></svg></div>
     <div class="prog"><i id="progBar"></i><b id="progTxt">0/0</b></div>
     <div class="lives"><span class="h">&#10084;</span><span id="livesN">5</span><small id="livesT"></small></div>
+    <div class="coins"><svg viewBox="0 0 24 24"><path d="M12 2 20.7 7v10L12 22 3.3 17V7z" fill="#ffc531" stroke="#c7820b" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="12" r="4" fill="#c7820b"/><circle cx="12" cy="12" r="2.4" fill="#ffe58a"/></svg><span id="coinsN">0</span></div>
     <div class="lvlbox"><div class="l" id="lvl">Nivel 1</div><div class="d" id="diff">Fácil</div></div>
   </header>
   <div id="words"></div>
   <div id="reserve"></div>
+  <div id="shelf"></div>
+  <div id="extraTray"></div>
   <div id="boardWrap"><svg id="board" viewBox="0 0 360 470" preserveAspectRatio="xMidYMid meet"></svg></div>
+  <div id="powers"></div>
   <footer>
     <button id="restart" class="round" aria-label="Reiniciar"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
       <path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg></button>
@@ -155,7 +193,7 @@
     <path d="M70,96 Q130,170 190,104" fill="none" stroke="#f3c178" stroke-width="4" stroke-dasharray="7 5" stroke-linecap="round"/>
   </svg></div>
   <div class="title">PERNOS<br><span>y LETRAS</span></div>
-  <div class="homeinfo"><div class="chip" id="homeLvl">Nivel 1</div><div class="lives"><span class="h">&#10084;</span><span id="homeLives">5</span><small id="homeT"></small></div></div>
+  <div class="homeinfo"><div class="chip" id="homeLvl">Nivel 1</div><div class="lives"><span class="h">&#10084;</span><span id="homeLives">5</span><small id="homeT"></small></div><div class="coins"><svg viewBox="0 0 24 24"><path d="M12 2 20.7 7v10L12 22 3.3 17V7z" fill="#ffc531" stroke="#c7820b" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="12" r="4" fill="#c7820b"/><circle cx="12" cy="12" r="2.4" fill="#ffe58a"/></svg><span id="homeCoins">0</span></div></div>
   <button id="playBtn" class="primary">Jugar</button>
 </div>
 <div id="toast"></div>
@@ -227,6 +265,22 @@ function nextLifeIn(){ const s=lives(); return s.n>=MAX_LIVES?0:REGEN_MS-(Date.n
 function fmt(ms){ const s=Math.max(0,Math.ceil(ms/1000)); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
 function renderLives(){ const s=lives(); $("livesN").textContent=s.n; $("livesT").textContent = s.n<MAX_LIVES? fmt(nextLifeIn()) : ""; }
 setInterval(()=>{ renderLives(); if(G && G.waiting) showWait(); },1000);
+
+// ================= monedas e inventario =================
+const NUT_SVG = '<svg viewBox="0 0 24 24"><path d="M12 2 20.7 7v10L12 22 3.3 17V7z" fill="#ffc531" stroke="#c7820b" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="12" r="4" fill="#c7820b"/><circle cx="12" cy="12" r="2.4" fill="#ffe58a"/></svg>';
+const START_COINS = 300;
+const PRICES = {caja:150, martillo:250, escoba:250, iman:300};
+const EXTRA_TRAY_PRICE = 200;
+function coins(){ const v=localStorage.getItem("pyl_coins"); return v===null? START_COINS : +v; }
+function setCoins(n){ localStorage.setItem("pyl_coins",String(n)); renderCoins(); }
+function addCoins(n){ setCoins(coins()+n); }
+function spendCoins(n){ if(coins()<n) return false; setCoins(coins()-n); return true; }
+function loadInv(){ let s; try{ s=JSON.parse(localStorage.getItem("pyl_inv")); }catch(e){} return s||{caja:1,martillo:1,escoba:1,iman:1}; }
+function inv(name){ return loadInv()[name]||0; }
+function addInv(name,n){ const s=loadInv(); s[name]=(s[name]||0)+n; localStorage.setItem("pyl_inv",JSON.stringify(s)); }
+function useInv(name){ if(inv(name)<=0) return false; addInv(name,-1); return true; }
+function levelReward(n,freeSlots){ return Math.min(150,50+5*n)+10*freeSlots; }
+function renderCoins(){ const c=coins(); for(const id of ["coinsN","homeCoins"]){ const e=$(id); if(e) e.textContent=c; } }
 
 // ================= figuras =================
 const SHAPE_NAMES=["bar","circle","triangle","diamond","arrow","crescent","heart","bar","triangle","arrow"];
@@ -308,7 +362,7 @@ function genLevel(n){
       }
     }
   }
-  return {n,words,queue:words.slice(),active:[],reserve:[],pieces,done:0,over:false,waiting:false,pending:new Set()};
+  return {n,words,queue:words.slice(),active:[],reserve:[],shelf:[],reserveCap:RESERVE,pieces,done:0,over:false,waiting:false,picking:null,pending:new Set()};
 }
 function startLevel(){
   const s=lives();
@@ -350,10 +404,26 @@ function tapLetter(L,el){
   setTimeout(settle,400);
 }
 // coloca una letra; devuelve la clave del lugar donde quedó
-function place(ch){
+function placeWord(ch){
   for(let wi=0;wi<G.active.length;wi++){ const a=G.active[wi]; if(!a||a.closing) continue;
     const i=a.w.split("").findIndex((c,k)=>c===ch&&!a.filled[k]); if(i>=0){ a.filled[i]=true; return "w"+wi+"-"+i; } }
+  return null;
+}
+function place(ch){
+  const key=placeWord(ch); if(key) return key;
   G.reserve.push(ch); return "r"+(G.reserve.length-1);
+}
+// coloca en bandejas las letras de la reserva y del estante que ahora sirvan; devuelve los vuelos
+function drainHolding(){
+  const moves=[];
+  for(const [list,box] of [["reserve","reserve"],["shelf","shelf"]]){
+    const old=G[list], keep=[];
+    old.forEach((ch,idx)=>{ const key=placeWord(ch);
+      if(key){ const e=$(box).children[idx]; G.pending.add(key); moves.push({ch,from:e?elCenter(e):{x:innerWidth/2,y:innerHeight/2},key}); }
+      else keep.push(ch); });
+    G[list]=keep;
+  }
+  return moves;
 }
 function settle(){
   render();
@@ -364,10 +434,7 @@ function settle(){
     render();
     setTimeout(()=>{
       doneIdx.forEach(i=>{ G.active[i]=nextWord(); });
-      const old=G.reserve; G.reserve=[];
-      const moves=[];
-      old.forEach((ch,idx)=>{ const from=elCenter($("reserve").children[idx]); const key=place(ch);
-        if(key[0]==="w"){ G.pending.add(key); moves.push({ch,from,key}); } });
+      const moves=drainHolding();
       render();
       moves.forEach(m=>fly(m));
       busy=false;
@@ -376,7 +443,99 @@ function settle(){
     },480);
     return;
   }
-  if(G.reserve.length>=RESERVE){ G.over=true; setTimeout(lose,350); }
+  if(G.reserve.length>=G.reserveCap){ G.over=true; setTimeout(lose,350); }
+}
+
+// ================= potenciadores =================
+function canPower(){ return G && !G.over && !G.waiting && !busy; }
+function powerCaja(){
+  if(!canPower()||!useInv("caja")) return false;
+  G.reserveCap++; sfx.slot(); toast("Un hueco más en la reserva"); render(); return true;
+}
+function powerEscoba(){
+  if(!canPower()) return false;
+  if(!G.reserve.length){ toast("La reserva está vacía"); return false; }
+  if(!useInv("escoba")) return false;
+  G.shelf.push(...G.reserve); G.reserve=[]; sfx.reserve(); toast("Reserva guardada en el estante"); render(); return true;
+}
+
+const POWER_INFO = {
+  caja:{name:"Caja extra",desc:"Un hueco más en la reserva",use:()=>powerCaja(),
+    icon:'<svg viewBox="0 0 40 40"><path d="M6 14 20 8l14 6v16l-14 6-14-6z" fill="#d9a05b" stroke="#7a4a1c" stroke-width="2" stroke-linejoin="round"/><path d="M6 14l14 6 14-6M20 20v16" fill="none" stroke="#7a4a1c" stroke-width="2"/><circle cx="29" cy="11" r="7" fill="#47c47e" stroke="#fff" stroke-width="2"/><path d="M29 7.5v7M25.5 11h7" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>'},
+  martillo:{name:"Martillo",desc:"Rompe una pieza",use:()=>startMartillo(),
+    icon:'<svg viewBox="0 0 40 40"><rect x="17" y="15" width="6" height="22" rx="3" fill="#c98a4b" stroke="#7a4a1c" stroke-width="2" transform="rotate(35 20 26)"/><rect x="6" y="5" width="24" height="12" rx="3" fill="#9aa7ad" stroke="#4a565c" stroke-width="2" transform="rotate(35 18 11)"/></svg>'},
+  escoba:{name:"Escoba",desc:"Guarda la reserva en un estante",use:()=>powerEscoba(),
+    icon:'<svg viewBox="0 0 40 40"><rect x="18" y="2" width="5" height="20" rx="2.5" fill="#c98a4b" stroke="#7a4a1c" stroke-width="2"/><path d="M11 22h19l3 14H8z" fill="#ffd15c" stroke="#c7820b" stroke-width="2" stroke-linejoin="round"/><path d="M14 26v9M20 26v9M26 26v9" stroke="#c7820b" stroke-width="1.8"/></svg>'},
+  iman:{name:"Imán",desc:"Trae una letra que falta",use:()=>powerIman(),
+    icon:'<svg viewBox="0 0 40 40"><path d="M9 6v14a11 11 0 0 0 22 0V6h-8v14a3 3 0 0 1-6 0V6z" fill="#e9473a" stroke="#8e2e19" stroke-width="2" stroke-linejoin="round"/><path d="M9 6h8v6H9zM23 6h8v6h-8z" fill="#e6e6e6" stroke="#8e2e19" stroke-width="2"/></svg>'}
+};
+const LOCK='<svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3" fill="#ffd15c"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="#ffd15c" stroke-width="2.6"/></svg>';
+function buyPower(name){
+  const price=PRICES[name];
+  if(!spendCoins(price)){ toast("Te faltan "+(price-coins())+" monedas"); sfx.bad(); return false; }
+  addInv(name,1); sfx.word(); if(G) render(); return true;
+}
+function tapPower(name){
+  if(!G||G.over||G.waiting) return;
+  if(inv(name)>0){ POWER_INFO[name].use(); render(); return; }
+  const P=POWER_INFO[name];
+  modal(`<div class="ribbon">${P.name}</div><div class="buyicon">${P.icon}</div><p>${P.desc}</p>
+    <div class="row"><button onclick="closeModal()">Cerrar</button><button class="primary" onclick="if(buyPower('${name}')) closeModal()">Comprar · ${PRICES[name]}</button></div>`);
+}
+function openExtraTray(){
+  if(!canPower()||G.active.length>=3||!G.queue.length) return false;
+  if(!spendCoins(EXTRA_TRAY_PRICE)){ toast("Te faltan "+(EXTRA_TRAY_PRICE-coins())+" monedas"); sfx.bad(); return false; }
+  G.active.push(nextWord()); sfx.word();
+  const moves=drainHolding(); render(); moves.forEach(m=>fly(m)); setTimeout(settle,moves.length?420:0); return true;
+}
+let powersSig="";
+function renderPowers(){
+  const show=G&&!G.over&&G.active.length<3&&G.queue.length>0;
+  const sig=["caja","martillo","escoba","iman"].map(inv).join()+"|"+(G&&G.picking)+"|"+!!show;
+  if(sig===powersSig) return; powersSig=sig;
+  const P=$("powers"); P.innerHTML="";
+  for(const name of ["caja","martillo","escoba","iman"]){
+    const b=document.createElement("button"); b.id="pw-"+name; b.setAttribute("aria-label",POWER_INFO[name].name);
+    if(name==="martillo"&&G&&G.picking) b.classList.add("armed");
+    const n=inv(name);
+    b.innerHTML=POWER_INFO[name].icon+(n>0?`<span class="qty">${n}</span>`:`<span class="qty buy">${PRICES[name]}</span>`);
+    b.addEventListener("click",()=>tapPower(name)); P.appendChild(b);
+  }
+  const X=$("extraTray");
+  X.classList.toggle("on",!!show);
+  X.innerHTML=show?`<button onclick="openExtraTray()">${LOCK} Bandeja extra · ${EXTRA_TRAY_PRICE}</button>`:"";
+}
+
+// ¿alguna bandeja activa necesita esta letra?
+function needed(ch){ return G.active.some(a=>a&&!a.closing&&a.w.split("").some((c,k)=>c===ch&&!a.filled[k])); }
+function freeRope(L){ if(L.rope){ L.rope.rope=null; L.rope=null; } }
+// saca letras ya elegidas de su pieza, las coloca y anima
+function launch(letters,toWordOnly){
+  const flights=[];
+  for(const L of letters){
+    const from=screenPos(L); freeRope(L); L.alive=false;
+    const key=toWordOnly?placeWord(L.ch):place(L.ch); G.pending.add(key); flights.push({ch:L.ch,from,key});
+  }
+  for(const p of new Set(letters.map(L=>L.piece))){ if(p.letters.every(q=>!q.alive)) dropPiece(p); else swayPiece(p); }
+  render(); flights.forEach(f=>fly(f)); setTimeout(settle,400);
+}
+function startMartillo(){
+  if(!canPower()) return false;
+  if(G.picking){ G.picking=null; toast("Martillo guardado"); return false; }
+  G.picking="martillo"; toast("Toca una pieza para romperla"); return true;
+}
+function powerMartillo(p){
+  G.picking=null;
+  if(!canPower()||!p||p.gone||!useInv("martillo")) return false;
+  sfx.bad(); launch(p.letters.filter(L=>L.alive),false); return true;
+}
+function powerIman(){
+  if(!canPower()) return false;
+  const live=G.pieces.filter(p=>!p.gone).flatMap(p=>p.letters.filter(L=>L.alive&&needed(L.ch)));
+  const L=live.find(covered)||live[0];
+  if(!L){ toast("No hay ninguna letra que sirva"); return false; }
+  if(!useInv("iman")) return false;
+  sfx.tap(); launch([L],true); return true;
 }
 
 // ================= animaciones =================
@@ -421,8 +580,19 @@ function confetti(){
 function win(){
   G.over=true; sfx.win(); confetti();
   localStorage.setItem("pyl_level",G.n+1);
+  const reward=levelReward(G.n,Math.max(0,G.reserveCap-G.reserve.length));
+  addCoins(reward);
   modal(`<div class="ribbon">¡Nivel ${G.n} superado!</div><div class="stars">&#9733;&#9733;&#9733;</div>
-    <p>Armaste ${G.words.length} palabras.</p><div class="row"><button class="primary" onclick="startLevel()">Siguiente nivel</button></div>`);
+    <p>Armaste ${G.words.length} palabras.</p><div class="reward">${NUT_SVG}<span>+${reward} monedas</span></div>
+    <div class="row"><button class="primary" onclick="startLevel()">Siguiente nivel</button></div>`);
+  coinRain();
+}
+function coinRain(){
+  const to=elCenter($("coinsN").parentNode);
+  for(let i=0;i<8;i++){ const d=document.createElement("div"); d.className="coinfly"; d.innerHTML=NUT_SVG;
+    d.style.left=(innerWidth/2-12+(Math.random()-.5)*120)+"px"; d.style.top=(innerHeight*.55)+"px"; document.body.appendChild(d);
+    setTimeout(()=>{ const r=d.getBoundingClientRect(); d.style.transform=`translate(${to.x-r.left-12}px,${to.y-r.top-12}px) scale(.6)`; d.style.opacity=".2"; },60+i*70);
+    setTimeout(()=>{ d.remove(); },900+i*70); }
 }
 function lose(){
   sfx.lose(); loseLife(); renderLives();
@@ -461,9 +631,12 @@ function render(intro){
       s.className="c"+(a.filled[i]&&!wait?" on":"")+(wait?" wait":""); s.style.setProperty("--c",letterColor(c)); s.textContent=c; d.appendChild(s); }); }
     W.appendChild(d); });
   // reserva
-  const R=$("reserve"); R.innerHTML=""; R.classList.toggle("warn",G.reserve.length>=RESERVE-1);
-  for(let i=0;i<RESERVE;i++){ const d=document.createElement("div"); const ch=G.reserve[i];
+  const R=$("reserve"); R.innerHTML=""; R.classList.toggle("warn",G.reserve.length>=G.reserveCap-1);
+  for(let i=0;i<G.reserveCap;i++){ const d=document.createElement("div"); const ch=G.reserve[i];
     d.className="hole"+(ch?" full":"")+(ch&&G.pending.has("r"+i)?" wait":""); if(ch){ d.textContent=ch; d.style.setProperty("--c",letterColor(ch)); } R.appendChild(d); }
+  renderPowers();
+  const SH=$("shelf"); SH.innerHTML=""; SH.classList.toggle("on",G.shelf.length>0);
+  G.shelf.forEach(ch=>{ const d=document.createElement("div"); d.className="hole full"; d.textContent=ch; d.style.setProperty("--c",letterColor(ch)); SH.appendChild(d); });
   // tablero
   const S=svg(); S.innerHTML=""; defs(S);
   const live=G.pieces.filter(p=>!p.gone).sort((a,b)=>a.z-b.z);
@@ -478,6 +651,8 @@ function render(intro){
     if(p.sh.circle) shape=el("circle",Object.assign({r:p.sh.circle},look),g);
     else if(p.sh.rx){ const [x0,y0]=p.sh.poly[0]; shape=el("rect",Object.assign({x:x0,y:y0,width:-2*x0,height:-2*y0,rx:p.sh.rx},look),g); }
     else shape=el("path",Object.assign({d:roundedPath(p.sh.poly,16)},look),g);
+    shape.addEventListener("pointerdown",ev=>{ if(G.picking){ ev.preventDefault(); powerMartillo(p); } });
+    if(G.picking) g.style.cursor="crosshair";
     // brillo superior
     if(!peeking){
       if(p.sh.circle) el("ellipse",{cx:-14,cy:-26,rx:24,ry:10,fill:"#fff",opacity:.22},g);
@@ -496,7 +671,7 @@ function render(intro){
           fill:letterColor(L.ch),stroke:"#fff",style:"paint-order:stroke","stroke-width":6,"stroke-linejoin":"round"},b); t2.textContent=L.ch;
       }
       el("circle",{r:24,fill:"transparent"},b);
-      b.addEventListener("pointerdown",ev=>{ev.preventDefault(); tapLetter(L,b);});
+      b.addEventListener("pointerdown",ev=>{ev.preventDefault(); ev.stopPropagation(); if(G.picking) powerMartillo(p); else tapLetter(L,b);});
       if(L.rope && L.rope.alive && L.id<L.rope.id) ropes.push([L,L.rope]);
     }
   });
@@ -524,6 +699,7 @@ setInterval(()=>{ const s=lives(); $("homeLives").textContent=s.n; $("homeT").te
 $("playBtn").addEventListener("click",()=>{ sfx.tap(); $("home").classList.add("hide"); startLevel(); });
 renderSoundBtn();
 renderLives();
+renderCoins();
 showHome();
 </script>
 </body>
