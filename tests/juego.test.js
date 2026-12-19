@@ -166,6 +166,62 @@ test("en modo martillo, tocar una letra rompe su pieza", async () => {
   assert.equal(await ev(p, "inv('martillo')"), 0);
 });
 
+// ---------- Task 4: barra, compra y bandeja extra ----------
+test("buyPower compra con monedas", async () => {
+  const p = await abrir(); await jugar(p);
+  await ev(p, "useInv('iman')");
+  assert.equal(await ev(p, "buyPower('iman')"), true);
+  assert.equal(await ev(p, "coins()"), 0);
+  assert.equal(await ev(p, "inv('iman')"), 1);
+});
+test("buyPower sin monedas suficientes no cambia nada", async () => {
+  const p = await abrir(); await jugar(p);
+  await ev(p, "spendCoins(200)");
+  assert.equal(await ev(p, "buyPower('martillo')"), false);
+  assert.equal(await ev(p, "coins()"), 100);
+  assert.equal(await ev(p, "inv('martillo')"), 1);
+});
+test("hay 4 botones de potenciador con su cantidad", async () => {
+  const p = await abrir(); await jugar(p);
+  assert.equal(await p.locator("#powers button").count(), 4);
+  await ev(p, "useInv('escoba'); render()");
+  assert.equal((await p.textContent("#pw-escoba .qty")).trim(), "250");
+  assert.equal((await p.textContent("#pw-caja .qty")).trim(), "1");
+});
+test("tapPower usa si hay y abre la compra si no", async () => {
+  const p = await abrir(); await jugar(p);
+  await ev(p, "tapPower('caja')");
+  assert.equal(await ev(p, "G.reserveCap"), 6);
+  await ev(p, "tapPower('caja')");
+  assert.equal(await p.locator("#modal.show").count(), 1);
+  assert.match(await p.textContent("#card"), /150/);
+});
+test("openExtraTray abre una tercera bandeja por 200", async () => {
+  const p = await abrir(); await jugar(p);
+  assert.equal(await ev(p, "openExtraTray()"), true);
+  assert.equal(await ev(p, "G.active.length"), 3);
+  assert.equal(await ev(p, "coins()"), 100);
+  assert.equal(await p.locator("#words .tray").count(), 3);
+  assert.equal(await ev(p, "openExtraTray()"), false);
+});
+test("openExtraTray sin monedas no abre", async () => {
+  const p = await abrir(); await jugar(p);
+  await ev(p, "spendCoins(200)");
+  assert.equal(await ev(p, "openExtraTray()"), false);
+  assert.equal(await ev(p, "G.active.length"), 2);
+});
+test("openExtraTray con la cola vacía no cobra", async () => {
+  const p = await abrir(); await jugar(p);
+  await ev(p, "G.queue=[]");
+  assert.equal(await ev(p, "openExtraTray()"), false);
+  assert.equal(await ev(p, "coins()"), 300);
+});
+test("la bandeja extra se cierra al empezar otro nivel", async () => {
+  const p = await abrir(); await jugar(p);
+  await ev(p, "openExtraTray(); startLevel()");
+  assert.equal(await ev(p, "G.active.length"), 2);
+});
+
 // ---------- ejecutor ----------
 (async () => {
   browser = await chromium.launch();

@@ -78,6 +78,22 @@
   .shake{animation:shake .3s}
   @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 
+  #words .tray:nth-child(3){grid-column:1 / span 2}
+  #extraTray{display:none;justify-content:center}
+  #extraTray.on{display:flex}
+  #extraTray button{background:rgba(251,244,230,.18);border:2px dashed rgba(255,255,255,.55);box-shadow:none;padding:7px 14px;font-size:14px;display:flex;align-items:center;gap:6px}
+  #extraTray svg{width:18px;height:18px}
+  /* ---------- potenciadores ---------- */
+  #powers{display:flex;justify-content:space-around;gap:8px}
+  #powers button{position:relative;width:58px;height:58px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 40% 30%,#6fc3e6,#2f7fb0);box-shadow:0 4px 0 #1b4f72,inset 0 0 0 3px #ffd15c}
+  #powers button svg{width:34px;height:34px}
+  #powers button.armed{box-shadow:0 4px 0 #1b4f72,inset 0 0 0 3px #fff,0 0 0 4px #ffb830}
+  #powers .qty{position:absolute;top:-6px;right:-8px;min-width:24px;height:24px;border-radius:12px;padding:0 6px;background:#e9473a;color:#fff;
+    font-size:13px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 0 #8e2e19}
+  #powers .qty.buy{background:#47c47e;box-shadow:0 2px 0 #23794a}
+  #powers .qty.buy::before{content:"+";margin-right:2px}
+  .buyicon svg{width:90px;height:90px}
   /* ---------- pie ---------- */
   footer{display:flex;justify-content:space-between;align-items:center;gap:10px}
   button{font:inherit;font-weight:900;border:0;border-radius:16px;padding:12px 16px;color:#fff;background:#2f7585;
@@ -138,7 +154,9 @@
   <div id="words"></div>
   <div id="reserve"></div>
   <div id="shelf"></div>
+  <div id="extraTray"></div>
   <div id="boardWrap"><svg id="board" viewBox="0 0 360 470" preserveAspectRatio="xMidYMid meet"></svg></div>
+  <div id="powers"></div>
   <footer>
     <button id="restart" class="round" aria-label="Reiniciar"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
       <path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg></button>
@@ -428,6 +446,49 @@ function powerEscoba(){
   G.shelf.push(...G.reserve); G.reserve=[]; sfx.reserve(); toast("Reserva guardada en el estante"); render(); return true;
 }
 
+const POWER_INFO = {
+  caja:{name:"Caja extra",desc:"Un hueco más en la reserva",use:()=>powerCaja(),
+    icon:'<svg viewBox="0 0 40 40"><path d="M6 14 20 8l14 6v16l-14 6-14-6z" fill="#d9a05b" stroke="#7a4a1c" stroke-width="2" stroke-linejoin="round"/><path d="M6 14l14 6 14-6M20 20v16" fill="none" stroke="#7a4a1c" stroke-width="2"/><circle cx="29" cy="11" r="7" fill="#47c47e" stroke="#fff" stroke-width="2"/><path d="M29 7.5v7M25.5 11h7" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>'},
+  martillo:{name:"Martillo",desc:"Rompe una pieza",use:()=>startMartillo(),
+    icon:'<svg viewBox="0 0 40 40"><rect x="17" y="15" width="6" height="22" rx="3" fill="#c98a4b" stroke="#7a4a1c" stroke-width="2" transform="rotate(35 20 26)"/><rect x="6" y="5" width="24" height="12" rx="3" fill="#9aa7ad" stroke="#4a565c" stroke-width="2" transform="rotate(35 18 11)"/></svg>'},
+  escoba:{name:"Escoba",desc:"Guarda la reserva en un estante",use:()=>powerEscoba(),
+    icon:'<svg viewBox="0 0 40 40"><rect x="18" y="2" width="5" height="20" rx="2.5" fill="#c98a4b" stroke="#7a4a1c" stroke-width="2"/><path d="M11 22h19l3 14H8z" fill="#ffd15c" stroke="#c7820b" stroke-width="2" stroke-linejoin="round"/><path d="M14 26v9M20 26v9M26 26v9" stroke="#c7820b" stroke-width="1.8"/></svg>'},
+  iman:{name:"Imán",desc:"Trae una letra que falta",use:()=>powerIman(),
+    icon:'<svg viewBox="0 0 40 40"><path d="M9 6v14a11 11 0 0 0 22 0V6h-8v14a3 3 0 0 1-6 0V6z" fill="#e9473a" stroke="#8e2e19" stroke-width="2" stroke-linejoin="round"/><path d="M9 6h8v6H9zM23 6h8v6h-8z" fill="#e6e6e6" stroke="#8e2e19" stroke-width="2"/></svg>'}
+};
+const LOCK='<svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3" fill="#ffd15c"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="#ffd15c" stroke-width="2.6"/></svg>';
+function buyPower(name){
+  const price=PRICES[name];
+  if(!spendCoins(price)){ toast("Te faltan "+(price-coins())+" monedas"); sfx.bad(); return false; }
+  addInv(name,1); sfx.word(); if(G) render(); return true;
+}
+function tapPower(name){
+  if(!G||G.over||G.waiting) return;
+  if(inv(name)>0){ POWER_INFO[name].use(); render(); return; }
+  const P=POWER_INFO[name];
+  modal(`<div class="ribbon">${P.name}</div><div class="buyicon">${P.icon}</div><p>${P.desc}</p>
+    <div class="row"><button onclick="closeModal()">Cerrar</button><button class="primary" onclick="if(buyPower('${name}')) closeModal()">Comprar · ${PRICES[name]}</button></div>`);
+}
+function openExtraTray(){
+  if(!canPower()||G.active.length>=3||!G.queue.length) return false;
+  if(!spendCoins(EXTRA_TRAY_PRICE)){ toast("Te faltan "+(EXTRA_TRAY_PRICE-coins())+" monedas"); sfx.bad(); return false; }
+  G.active.push(nextWord()); sfx.word();
+  const moves=drainHolding(); render(); moves.forEach(m=>fly(m)); setTimeout(settle,moves.length?420:0); return true;
+}
+function renderPowers(){
+  const P=$("powers"); P.innerHTML="";
+  for(const name of ["caja","martillo","escoba","iman"]){
+    const b=document.createElement("button"); b.id="pw-"+name; b.setAttribute("aria-label",POWER_INFO[name].name);
+    if(name==="martillo"&&G&&G.picking) b.classList.add("armed");
+    const n=inv(name);
+    b.innerHTML=POWER_INFO[name].icon+(n>0?`<span class="qty">${n}</span>`:`<span class="qty buy">${PRICES[name]}</span>`);
+    b.addEventListener("click",()=>tapPower(name)); P.appendChild(b);
+  }
+  const X=$("extraTray"); const show=G&&!G.over&&G.active.length<3&&G.queue.length>0;
+  X.classList.toggle("on",!!show);
+  X.innerHTML=show?`<button onclick="openExtraTray()">${LOCK} Bandeja extra · ${EXTRA_TRAY_PRICE}</button>`:"";
+}
+
 // ¿alguna bandeja activa necesita esta letra?
 function needed(ch){ return G.active.some(a=>a&&!a.closing&&a.w.split("").some((c,k)=>c===ch&&!a.filled[k])); }
 function freeRope(L){ if(L.rope){ L.rope.rope=null; L.rope=null; } }
@@ -545,6 +606,7 @@ function render(intro){
   const R=$("reserve"); R.innerHTML=""; R.classList.toggle("warn",G.reserve.length>=G.reserveCap-1);
   for(let i=0;i<G.reserveCap;i++){ const d=document.createElement("div"); const ch=G.reserve[i];
     d.className="hole"+(ch?" full":"")+(ch&&G.pending.has("r"+i)?" wait":""); if(ch){ d.textContent=ch; d.style.setProperty("--c",letterColor(ch)); } R.appendChild(d); }
+  renderPowers();
   const SH=$("shelf"); SH.innerHTML=""; SH.classList.toggle("on",G.shelf.length>0);
   G.shelf.forEach(ch=>{ const d=document.createElement("div"); d.className="hole full"; d.textContent=ch; d.style.setProperty("--c",letterColor(ch)); SH.appendChild(d); });
   // tablero
