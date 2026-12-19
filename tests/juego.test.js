@@ -59,6 +59,70 @@ test("el chip de monedas muestra el saldo", async () => {
   assert.equal((await p.textContent("#coinsN")).trim(), "325");
 });
 
+// ---------- Task 2: reserva, caja extra y escoba ----------
+// Empieza el nivel 1 directamente (sin pasar por la portada).
+async function jugar(p) { await ev(p, "document.getElementById('home').classList.add('hide'); startLevel()"); }
+// Primera letra que le falta a la bandeja 0.
+const FALTA0 = "(()=>{const a=G.active[0];return a.w[a.filled.indexOf(false)];})()";
+
+test("con reserveCap 6, cinco letras en la reserva no hacen perder", async () => {
+  const p = await abrir(); await jugar(p);
+  assert.equal(await ev(p, "G.reserveCap"), 5);
+  await ev(p, "G.reserveCap=6; G.reserve=['K','K','K','K','K']; settle()");
+  await esperar(500);
+  assert.equal(await ev(p, "G.over"), false);
+});
+test("con reserveCap 5, cinco letras en la reserva hacen perder", async () => {
+  const p = await abrir(); await jugar(p);
+  await ev(p, "G.reserve=['K','K','K','K','K']; settle()");
+  assert.equal(await ev(p, "G.over"), true);
+});
+test("la reserva dibuja tantos huecos como reserveCap", async () => {
+  const p = await abrir(); await jugar(p);
+  await ev(p, "G.reserveCap=7; render()");
+  assert.equal(await p.locator("#reserve .hole").count(), 7);
+});
+test("powerCaja añade un hueco y gasta la caja", async () => {
+  const p = await abrir(); await jugar(p);
+  assert.equal(await ev(p, "powerCaja()"), true);
+  assert.equal(await ev(p, "G.reserveCap"), 6);
+  assert.equal(await ev(p, "inv('caja')"), 0);
+  assert.equal(await ev(p, "powerCaja()"), false);
+  assert.equal(await ev(p, "G.reserveCap"), 6);
+});
+test("powerEscoba pasa la reserva al estante", async () => {
+  const p = await abrir(); await jugar(p);
+  await ev(p, "G.reserve=['K','W']; render()");
+  assert.equal(await ev(p, "powerEscoba()"), true);
+  assert.deepEqual(await ev(p, "G.reserve"), []);
+  assert.deepEqual(await ev(p, "G.shelf"), ["K", "W"]);
+  assert.equal(await ev(p, "inv('escoba')"), 0);
+  assert.equal(await p.locator("#shelf .hole").count(), 2);
+});
+test("powerEscoba con la reserva vacía no se gasta", async () => {
+  const p = await abrir(); await jugar(p);
+  assert.equal(await ev(p, "powerEscoba()"), false);
+  assert.equal(await ev(p, "inv('escoba')"), 1);
+});
+test("una letra del estante que sirve se coloca sola", async () => {
+  const p = await abrir(); await jugar(p);
+  const ch = await ev(p, FALTA0);
+  await ev(p, `G.shelf=['K','${ch}']; drainHolding()`);
+  assert.deepEqual(await ev(p, "G.shelf"), ["K"]);
+  assert.equal(await ev(p, `G.active[0].filled[G.active[0].w.indexOf('${ch}')]`), true);
+});
+test("empezar nivel reinicia reserveCap y estante", async () => {
+  const p = await abrir(); await jugar(p);
+  await ev(p, "G.reserveCap=8; G.shelf=['K']; startLevel()");
+  assert.equal(await ev(p, "G.reserveCap"), 5);
+  assert.deepEqual(await ev(p, "G.shelf"), []);
+});
+test("no hay errores de JavaScript al jugar", async () => {
+  const p = await abrir(); await jugar(p);
+  await ev(p, "powerCaja(); G.reserve=['K']; powerEscoba(); render()");
+  assert.deepEqual(p.errores, []);
+});
+
 // ---------- ejecutor ----------
 (async () => {
   browser = await chromium.launch();

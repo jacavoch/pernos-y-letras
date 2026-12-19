@@ -62,6 +62,10 @@
   .hole.full{background:radial-gradient(circle at 40% 35%,#ffffff,#e9e2d4);color:var(--c);box-shadow:0 3px 0 #b6a98f;animation:pop .3s}
   .hole.full.wait{background:radial-gradient(circle at 50% 40%,#0b1c22 50%,#26505b 75%,#3c7080);color:transparent;box-shadow:none;animation:none}
   #reserve.warn .hole:not(.full){box-shadow:0 0 0 3px rgba(255,93,93,.6)}
+  #shelf{display:none;justify-content:center;align-items:center;gap:6px;background:rgba(80,50,20,.55);border-radius:12px;padding:4px 10px;margin:-4px auto 0}
+  #shelf.on{display:flex}
+  #shelf::before{content:"Estante";font-size:12px;color:#ffe2a8;margin-right:4px}
+  #shelf .hole{width:30px;height:30px;font-size:17px}
 
   /* ---------- tablero ---------- */
   #boardWrap{flex:1;min-height:0;position:relative;border-radius:22px;overflow:hidden;
@@ -133,6 +137,7 @@
   </header>
   <div id="words"></div>
   <div id="reserve"></div>
+  <div id="shelf"></div>
   <div id="boardWrap"><svg id="board" viewBox="0 0 360 470" preserveAspectRatio="xMidYMid meet"></svg></div>
   <footer>
     <button id="restart" class="round" aria-label="Reiniciar"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
@@ -326,7 +331,7 @@ function genLevel(n){
       }
     }
   }
-  return {n,words,queue:words.slice(),active:[],reserve:[],pieces,done:0,over:false,waiting:false,pending:new Set()};
+  return {n,words,queue:words.slice(),active:[],reserve:[],shelf:[],reserveCap:RESERVE,pieces,done:0,over:false,waiting:false,pending:new Set()};
 }
 function startLevel(){
   const s=lives();
@@ -368,10 +373,26 @@ function tapLetter(L,el){
   setTimeout(settle,400);
 }
 // coloca una letra; devuelve la clave del lugar donde quedó
-function place(ch){
+function placeWord(ch){
   for(let wi=0;wi<G.active.length;wi++){ const a=G.active[wi]; if(!a||a.closing) continue;
     const i=a.w.split("").findIndex((c,k)=>c===ch&&!a.filled[k]); if(i>=0){ a.filled[i]=true; return "w"+wi+"-"+i; } }
+  return null;
+}
+function place(ch){
+  const key=placeWord(ch); if(key) return key;
   G.reserve.push(ch); return "r"+(G.reserve.length-1);
+}
+// coloca en bandejas las letras de la reserva y del estante que ahora sirvan; devuelve los vuelos
+function drainHolding(){
+  const moves=[];
+  for(const [list,box] of [["reserve","reserve"],["shelf","shelf"]]){
+    const old=G[list], keep=[];
+    old.forEach((ch,idx)=>{ const key=placeWord(ch);
+      if(key){ const e=$(box).children[idx]; G.pending.add(key); moves.push({ch,from:e?elCenter(e):{x:innerWidth/2,y:innerHeight/2},key}); }
+      else keep.push(ch); });
+    G[list]=keep;
+  }
+  return moves;
 }
 function settle(){
   render();
@@ -382,10 +403,7 @@ function settle(){
     render();
     setTimeout(()=>{
       doneIdx.forEach(i=>{ G.active[i]=nextWord(); });
-      const old=G.reserve; G.reserve=[];
-      const moves=[];
-      old.forEach((ch,idx)=>{ const from=elCenter($("reserve").children[idx]); const key=place(ch);
-        if(key[0]==="w"){ G.pending.add(key); moves.push({ch,from,key}); } });
+      const moves=drainHolding();
       render();
       moves.forEach(m=>fly(m));
       busy=false;
@@ -394,7 +412,20 @@ function settle(){
     },480);
     return;
   }
-  if(G.reserve.length>=RESERVE){ G.over=true; setTimeout(lose,350); }
+  if(G.reserve.length>=G.reserveCap){ G.over=true; setTimeout(lose,350); }
+}
+
+// ================= potenciadores =================
+function canPower(){ return G && !G.over && !G.waiting && !busy; }
+function powerCaja(){
+  if(!canPower()||!useInv("caja")) return false;
+  G.reserveCap++; sfx.slot(); toast("Un hueco más en la reserva"); render(); return true;
+}
+function powerEscoba(){
+  if(!canPower()) return false;
+  if(!G.reserve.length){ toast("La reserva está vacía"); return false; }
+  if(!useInv("escoba")) return false;
+  G.shelf.push(...G.reserve); G.reserve=[]; sfx.reserve(); toast("Reserva guardada en el estante"); render(); return true;
 }
 
 // ================= animaciones =================
@@ -479,9 +510,11 @@ function render(intro){
       s.className="c"+(a.filled[i]&&!wait?" on":"")+(wait?" wait":""); s.style.setProperty("--c",letterColor(c)); s.textContent=c; d.appendChild(s); }); }
     W.appendChild(d); });
   // reserva
-  const R=$("reserve"); R.innerHTML=""; R.classList.toggle("warn",G.reserve.length>=RESERVE-1);
-  for(let i=0;i<RESERVE;i++){ const d=document.createElement("div"); const ch=G.reserve[i];
+  const R=$("reserve"); R.innerHTML=""; R.classList.toggle("warn",G.reserve.length>=G.reserveCap-1);
+  for(let i=0;i<G.reserveCap;i++){ const d=document.createElement("div"); const ch=G.reserve[i];
     d.className="hole"+(ch?" full":"")+(ch&&G.pending.has("r"+i)?" wait":""); if(ch){ d.textContent=ch; d.style.setProperty("--c",letterColor(ch)); } R.appendChild(d); }
+  const SH=$("shelf"); SH.innerHTML=""; SH.classList.toggle("on",G.shelf.length>0);
+  G.shelf.forEach(ch=>{ const d=document.createElement("div"); d.className="hole full"; d.textContent=ch; d.style.setProperty("--c",letterColor(ch)); SH.appendChild(d); });
   // tablero
   const S=svg(); S.innerHTML=""; defs(S);
   const live=G.pieces.filter(p=>!p.gone).sort((a,b)=>a.z-b.z);
