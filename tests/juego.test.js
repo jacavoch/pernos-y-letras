@@ -241,6 +241,16 @@ test("los botones de potenciador no se rehacen si nada cambia", async () => {
   assert.equal(await ev(p, "(()=>{ const a=$('pw-caja'), x=$('extraTray').firstChild; render(); return a===$('pw-caja') && x===$('extraTray').firstChild; })()"), true);
 });
 
+test("la cabecera cabe en un móvil de 360 px", async () => {
+  const p = await abrir(); await p.setViewportSize({ width: 360, height: 780 }); await jugar(p);
+  const r = await ev(p, `(()=>{ const h=document.querySelector('header').getBoundingClientRect();
+    const pr=document.querySelector('.prog').getBoundingClientRect(); const l=$('lvl');
+    return {prog:pr.width, lvlCabe:l.scrollWidth<=l.clientWidth+1, dentro:document.querySelector('.lvlbox').getBoundingClientRect().right<=h.right}; })()`);
+  assert.ok(r.prog >= 60, "barra de progreso de " + r.prog + " px");
+  assert.equal(r.lvlCabe, true);
+  assert.equal(r.dentro, true);
+});
+
 // ---------- ejecutor ----------
 (async () => {
   browser = await chromium.launch();
