@@ -331,7 +331,7 @@ function genLevel(n){
       }
     }
   }
-  return {n,words,queue:words.slice(),active:[],reserve:[],shelf:[],reserveCap:RESERVE,pieces,done:0,over:false,waiting:false,pending:new Set()};
+  return {n,words,queue:words.slice(),active:[],reserve:[],shelf:[],reserveCap:RESERVE,pieces,done:0,over:false,waiting:false,picking:null,pending:new Set()};
 }
 function startLevel(){
   const s=lives();
@@ -426,6 +426,38 @@ function powerEscoba(){
   if(!G.reserve.length){ toast("La reserva está vacía"); return false; }
   if(!useInv("escoba")) return false;
   G.shelf.push(...G.reserve); G.reserve=[]; sfx.reserve(); toast("Reserva guardada en el estante"); render(); return true;
+}
+
+// ¿alguna bandeja activa necesita esta letra?
+function needed(ch){ return G.active.some(a=>a&&!a.closing&&a.w.split("").some((c,k)=>c===ch&&!a.filled[k])); }
+function freeRope(L){ if(L.rope){ L.rope.rope=null; L.rope=null; } }
+// saca letras ya elegidas de su pieza, las coloca y anima
+function launch(letters,toWordOnly){
+  const flights=[];
+  for(const L of letters){
+    const from=screenPos(L); freeRope(L); L.alive=false;
+    const key=toWordOnly?placeWord(L.ch):place(L.ch); G.pending.add(key); flights.push({ch:L.ch,from,key});
+  }
+  for(const p of new Set(letters.map(L=>L.piece))){ if(p.letters.every(q=>!q.alive)) dropPiece(p); else swayPiece(p); }
+  render(); flights.forEach(f=>fly(f)); setTimeout(settle,400);
+}
+function startMartillo(){
+  if(!canPower()) return false;
+  if(G.picking){ G.picking=null; toast("Martillo guardado"); return false; }
+  G.picking="martillo"; toast("Toca una pieza para romperla"); return true;
+}
+function powerMartillo(p){
+  G.picking=null;
+  if(!canPower()||!p||p.gone||!useInv("martillo")) return false;
+  sfx.bad(); launch(p.letters.filter(L=>L.alive),false); return true;
+}
+function powerIman(){
+  if(!canPower()) return false;
+  const live=G.pieces.filter(p=>!p.gone).flatMap(p=>p.letters.filter(L=>L.alive&&needed(L.ch)));
+  const L=live.find(covered)||live[0];
+  if(!L){ toast("No hay ninguna letra que sirva"); return false; }
+  if(!useInv("iman")) return false;
+  sfx.tap(); launch([L],true); return true;
 }
 
 // ================= animaciones =================
@@ -529,6 +561,8 @@ function render(intro){
     if(p.sh.circle) shape=el("circle",Object.assign({r:p.sh.circle},look),g);
     else if(p.sh.rx){ const [x0,y0]=p.sh.poly[0]; shape=el("rect",Object.assign({x:x0,y:y0,width:-2*x0,height:-2*y0,rx:p.sh.rx},look),g); }
     else shape=el("path",Object.assign({d:roundedPath(p.sh.poly,16)},look),g);
+    shape.addEventListener("pointerdown",ev=>{ if(G.picking){ ev.preventDefault(); powerMartillo(p); } });
+    if(G.picking) g.style.cursor="crosshair";
     // brillo superior
     if(!peeking){
       if(p.sh.circle) el("ellipse",{cx:-14,cy:-26,rx:24,ry:10,fill:"#fff",opacity:.22},g);
@@ -547,7 +581,7 @@ function render(intro){
           fill:letterColor(L.ch),stroke:"#fff",style:"paint-order:stroke","stroke-width":6,"stroke-linejoin":"round"},b); t2.textContent=L.ch;
       }
       el("circle",{r:24,fill:"transparent"},b);
-      b.addEventListener("pointerdown",ev=>{ev.preventDefault(); tapLetter(L,b);});
+      b.addEventListener("pointerdown",ev=>{ev.preventDefault(); ev.stopPropagation(); if(G.picking) powerMartillo(p); else tapLetter(L,b);});
       if(L.rope && L.rope.alive && L.id<L.rope.id) ropes.push([L,L.rope]);
     }
   });

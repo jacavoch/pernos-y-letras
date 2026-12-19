@@ -123,6 +123,49 @@ test("no hay errores de JavaScript al jugar", async () => {
   assert.deepEqual(p.errores, []);
 });
 
+// ---------- Task 3: martillo e imán ----------
+const LETRAS = "G.pieces.filter(p=>!p.gone).flatMap(p=>p.letters.filter(l=>l.alive))";
+const LLENAS = "G.active.reduce((s,a)=>s+(a?a.filled.filter(Boolean).length:0),0)";
+
+test("powerMartillo rompe una pieza y sus letras salen", async () => {
+  const p = await abrir(); await jugar(p);
+  const ok = await ev(p, `(()=>{ window._P=G.pieces.find(p=>!p.gone&&p.letters.length===2); return powerMartillo(_P); })()`);
+  assert.equal(ok, true);
+  assert.equal(await ev(p, "_P.letters.every(l=>!l.alive)"), true);
+  await esperar(900);
+  assert.equal(await ev(p, "_P.gone"), true);
+  assert.equal(await ev(p, "inv('martillo')"), 0);
+});
+test("powerMartillo suelta la cuerda y la otra letra se queda", async () => {
+  const p = await abrir();
+  await ev(p, "localStorage.setItem('pyl_level','4')"); await jugar(p);
+  const r = await ev(p, `(()=>{ const L=${LETRAS}.find(l=>l.rope); const o=L.rope; powerMartillo(L.piece); return {vive:o.alive, cuerda:o.rope}; })()`);
+  assert.deepEqual(r, { vive: true, cuerda: null });
+});
+test("powerIman trae una letra que falta, prefiriendo una tapada", async () => {
+  const p = await abrir(); await jugar(p);
+  const antes = await ev(p, LLENAS);
+  const r = await ev(p, `(()=>{ const t=${LETRAS}.filter(l=>covered(l)&&needed(l.ch)); const ok=powerIman(); return {ok, habiaTapada:t.length>0, tapadaUsada:t.some(l=>!l.alive)}; })()`);
+  assert.equal(r.ok, true);
+  assert.equal(await ev(p, LLENAS), antes + 1);
+  if (r.habiaTapada) assert.equal(r.tapadaUsada, true);
+  assert.equal(await ev(p, "inv('iman')"), 0);
+});
+test("powerIman sin letra útil no se gasta", async () => {
+  const p = await abrir(); await jugar(p);
+  await ev(p, "G.active=[{w:'KKK',filled:[false,false,false],closing:false},null]");
+  assert.equal(await ev(p, "powerIman()"), false);
+  assert.equal(await ev(p, "inv('iman')"), 1);
+});
+test("en modo martillo, tocar una letra rompe su pieza", async () => {
+  const p = await abrir(); await jugar(p);
+  await ev(p, "startMartillo()");
+  assert.equal(await ev(p, "G.picking"), "martillo");
+  await p.locator("#board .bolt").first().dispatchEvent("pointerdown");
+  assert.equal(await ev(p, "G.picking"), null);
+  assert.equal(await ev(p, "inv('martillo')"), 0);
+});
+
 // ---------- ejecutor ----------
 (async () => {
   browser = await chromium.launch();
